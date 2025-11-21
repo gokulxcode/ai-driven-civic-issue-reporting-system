@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-10">
+  <div class="flex flex-col gap-2">
+    <p class="text-sm text-gray-500">Administrator Workspace</p>
+    <h1 class="text-3xl font-bold text-gray-900">Command Center</h1>
+    <p class="text-gray-600">Monitor live complaints, department workload, and response metrics.</p>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-4">
+    {% for name, count in departments.items() %}
+    <div class="stat-card">
+      <p class="stat-label">{{ name }}</p>
+      <p class="stat-value">{{ count }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <section class="space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl font-semibold text-gray-900">Live Complaints</h2>
+      <div class="flex gap-2">
+        <button class="btn-secondary text-sm" type="button">Bulk Assign</button>
+        <button class="btn-primary text-sm" type="button">Update Status</button>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-gray-100 bg-white shadow-lg overflow-hidden">
+      <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left font-semibold text-gray-500 uppercase tracking-wider">Issue</th>
+            <th class="px-6 py-3 text-left font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+            <th class="px-6 py-3 text-left font-semibold text-gray-500 uppercase tracking-wider">Priority</th>
+            <th class="px-6 py-3 text-left font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-6 py-3 text-left font-semibold text-gray-500 uppercase tracking-wider">Location</th>
+            <th class="px-6 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 bg-white">
+          {% for complaint in complaints %}
+          <tr>
+            <td class="px-6 py-4">
+              <p class="font-semibold text-gray-900">{{ complaint.title }}</p>
+              <p class="text-xs text-gray-500">{{ complaint.description }}</p>
+            </td>
+            <td class="px-6 py-4 text-gray-600">{{ complaint.category }}</td>
+            <td class="px-6 py-4">
+              <span class="pill">{{ complaint.priority.title() }}</span>
+            </td>
+            <td class="px-6 py-4">
+              <span class="pill pill-{{ complaint.status }}">{{ complaint.status.replace('_', ' ').title() }}</span>
+            </td>
+            <td class="px-6 py-4 text-gray-600">{{ complaint.location }}</td>
+            <td class="px-6 py-4 text-right">
+              <a class="text-green-600 font-semibold" href="{{ url_for('citizen.tracking', complaint_id=complaint.id) }}">View</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="px-6 py-8 text-center text-gray-500">No complaints found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+

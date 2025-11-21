@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="space-y-12">
+  <div class="grid gap-8 lg:grid-cols-2 items-center">
+    <div class="space-y-6">
+      <p class="inline-flex items-center rounded-full bg-green-50 px-4 py-1 text-sm font-medium text-green-700">
+        Smart Civic Issue Reporting
+      </p>
+      <h1 class="text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
+        Report, track & resolve civic issues with AI-powered precision.
+      </h1>
+      <p class="text-lg text-gray-600">
+        Civic Issue Reporting System connects citizens and administrators through real-time reporting, geolocation accuracy, and smart routing. Report issues and track their resolution.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href="{{ url_for('auth.register') }}" class="btn-primary text-base">Get Started</a>
+        <a href="{{ url_for('auth.login') }}" class="btn-secondary text-base">View Demo</a>
+      </div>
+      <dl class="grid grid-cols-2 gap-6 text-sm">
+        <div class="rounded-lg border border-gray-200 bg-white p-4">
+          <dt class="font-semibold text-gray-900">Citizen Experience</dt>
+          <dd class="mt-2 text-gray-600">Instant complaint tracking and personalized insights.</dd>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-white p-4">
+          <dt class="font-semibold text-gray-900">Admin Command Center</dt>
+          <dd class="mt-2 text-gray-600">Live dashboard, analytics, and departmental workflows.</dd>
+        </div>
+      </dl>
+    </div>
+    <div class="rounded-2xl bg-white p-8 shadow-lg border border-gray-100">
+      <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/water.jpg" class="rounded-xl object-cover w-full h-80" alt="Civic Issue Reporting System preview" />
+      <div class="mt-6 space-y-3 text-sm">
+        <p class="font-semibold text-gray-900">Why Civic Issue Reporting System?</p>
+        <ul class="list-disc pl-5 space-y-2 text-gray-600">
+          <li>AI detects five high-impact civic categories.</li>
+          <li>Smart routing assigns issues to the right department.</li>
+          <li>Citizens and admins collaborate through a unified portal.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid gap-6 md:grid-cols-3">
+    <div class="glass-card">
+      <h3 class="text-xl font-semibold text-gray-900">Citizen Journey</h3>
+      <p class="mt-2 text-gray-600">Mobile-first reporting with AI guidance, maps, and live updates.</p>
+    </div>
+    <div class="glass-card">
+      <h3 class="text-xl font-semibold text-gray-900">Admin Oversight</h3>
+      <p class="mt-2 text-gray-600">Monitor, filter, and resolve complaints with analytics.</p>
+    </div>
+    <div class="glass-card">
+      <h3 class="text-xl font-semibold text-gray-900">Transparent Outcomes</h3>
+      <p class="mt-2 text-gray-600">Feedback loops and status timelines keep everyone informed.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+

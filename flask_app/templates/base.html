@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title or "Civic Issue Reporting System" }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  </head>
+  <body class="min-h-full bg-gray-50 text-gray-900">
+    <div class="min-h-screen flex flex-col">
+      <nav class="bg-white border-b border-gray-200">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="flex h-16 items-center justify-between">
+            <a href="{{ url_for('main.index') }}" class="flex items-center space-x-3">
+              <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" class="h-10 w-10" alt="Civic Issue Reporting System Logo" />
+              <div>
+                <p class="text-lg font-semibold text-gray-900">Civic Issue Reporting System</p>
+                <p class="text-sm text-gray-500">Report, Track, Resolve</p>
+              </div>
+            </a>
+            <div class="flex items-center gap-4 text-sm font-medium">
+              {% if current_user %}
+              <span class="hidden sm:block text-gray-600">Hello, {{ current_user.name }}</span>
+              {% if current_user.user_type == 'citizen' %}
+              <a class="link" href="{{ url_for('citizen.dashboard') }}">Dashboard</a>
+              <a class="link" href="{{ url_for('citizen.report') }}">Report Issue</a>
+              {% else %}
+              <a class="link" href="{{ url_for('admin.dashboard') }}">Admin</a>
+              {% endif %}
+              <a class="btn-secondary" href="{{ url_for('main.profile') }}">Profile</a>
+              <a class="btn-primary" href="{{ url_for('auth.logout') }}">Logout</a>
+              {% else %}
+              <a class="btn-secondary" href="{{ url_for('auth.login') }}">Login</a>
+              <a class="btn-primary" href="{{ url_for('auth.register') }}">Get Started</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <main class="flex-1">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          <div class="space-y-3 mb-6">
+            {% for category, message in messages %}
+            <div class="rounded-lg border px-4 py-3 text-sm
+              {% if category == 'success' %}bg-green-50 border-green-200 text-green-800
+              {% elif category == 'danger' %}bg-red-50 border-red-200 text-red-800
+              {% elif category == 'warning' %}bg-yellow-50 border-yellow-200 text-yellow-800
+              {% else %}bg-blue-50 border-blue-200 text-blue-800{% endif %}">
+              {{ message }}
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% endwith %}
+
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+
+      <footer class="bg-white border-t border-gray-200">
+        <div class="mx-auto max-w-7xl px-4 py-6 text-sm text-gray-500">
+          Built with ❤️ for better cities • Civic Issue Reporting System 2025
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
+

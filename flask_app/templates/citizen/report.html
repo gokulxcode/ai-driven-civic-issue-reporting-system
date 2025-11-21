@@ -1,0 +1,493 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-8">
+  <div>
+    <p class="text-sm text-gray-500">Citizen Workspace</p>
+    <h1 class="text-3xl font-bold text-gray-900">Report a Civic Issue</h1>
+    <p class="text-gray-600 mt-2">Capture photo, AI detects the issue, and share precise location.</p>
+  </div>
+
+  <!-- Status Indicators -->
+  <div class="flex items-center justify-center space-x-4">
+    <div id="ai-status" class="flex items-center space-x-2 px-4 py-2 bg-white rounded-lg shadow-sm border border-gray-200">
+      <div class="w-4 h-4 border-2 border-gray-300 rounded-full"></div>
+      <span class="text-sm text-gray-500">AI Model</span>
+    </div>
+    <div id="location-status" class="flex items-center space-x-2 px-4 py-2 bg-white rounded-lg shadow-sm border border-gray-200">
+      <div class="w-4 h-4 border-2 border-gray-300 rounded-full"></div>
+      <span class="text-sm text-gray-500">Location</span>
+    </div>
+  </div>
+
+  <form method="post" id="complaint-form" class="rounded-2xl bg-white border border-gray-100 shadow-lg p-8 space-y-6" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="hidden" name="latitude" id="latitude" />
+    <input type="hidden" name="longitude" id="longitude" />
+    <input type="hidden" name="image_data" id="image_data" />
+
+    <!-- Image Capture Section -->
+    <div>
+      <label class="form-label">Capture or Upload Photo</label>
+      <div id="image-section" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button type="button" id="camera-btn" class="btn-primary flex items-center justify-center space-x-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            <span>Take Photo</span>
+          </button>
+          <button type="button" id="upload-btn" class="btn-secondary flex items-center justify-center space-x-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <span>Upload Image</span>
+          </button>
+        </div>
+        <input type="file" id="file-input" accept="image/*" class="hidden" />
+        
+        <!-- Camera Preview -->
+        <div id="camera-preview" class="hidden relative bg-gray-100 rounded-lg overflow-hidden">
+          <video id="video" class="w-full h-64 object-cover" autoplay muted playsinline></video>
+          <canvas id="canvas" class="hidden"></canvas>
+          <div class="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-4">
+            <button type="button" id="capture-btn" class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-lg">
+              <svg class="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              </svg>
+            </button>
+            <button type="button" id="cancel-camera-btn" class="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center shadow-lg">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Captured Image Preview -->
+        <div id="image-preview" class="hidden relative">
+          <img id="preview-img" src="" alt="Captured issue" class="w-full h-64 object-cover rounded-lg" />
+          <button type="button" id="remove-image-btn" class="absolute top-2 right-2 w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- AI Processing Status -->
+        <div id="ai-processing" class="hidden flex items-center justify-center space-x-2 p-4 bg-blue-50 rounded-lg">
+          <div class="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+          <span class="text-blue-600">AI is analyzing the image...</span>
+        </div>
+
+        <!-- AI Prediction Results -->
+        <div id="ai-results" class="hidden p-4 bg-green-50 rounded-lg">
+          <div class="flex items-center space-x-2 mb-2">
+            <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+            <span class="font-medium text-green-800">AI Detection Results</span>
+          </div>
+          <p class="text-green-700">
+            Detected: <strong id="ai-category"></strong> 
+            (<span id="ai-confidence"></span>% confidence)
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid gap-6 md:grid-cols-2">
+      <div>
+        <label class="form-label">Issue Title</label>
+        <input class="form-input" type="text" name="title" id="title" placeholder="Describe the issue in one line" required />
+      </div>
+      <div>
+        <label class="form-label">Category</label>
+        <select class="form-input" name="category" id="category">
+          <option value="">Select Category (AI will auto-detect)</option>
+          <option value="Pothole">Pothole</option>
+          <option value="Garbage">Garbage</option>
+          <option value="Sewage">Sewage</option>
+          <option value="StreetLight">Street Light</option>
+          <option value="Water">Water Leakage</option>
+          <option value="FallenTree">Fallen Tree</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Priority</label>
+        <select class="form-input" name="priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Location</label>
+        <div class="flex space-x-2">
+          <input class="form-input flex-1" type="text" name="location" id="location" placeholder="Getting your location..." required />
+          <button type="button" id="get-location-btn" class="btn-secondary flex items-center space-x-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span class="hidden sm:inline">Get GPS</span>
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 mt-1" id="location-info">Click "Get GPS" to use your current location</p>
+      </div>
+    </div>
+    <div>
+      <label class="form-label">Description</label>
+      <textarea class="form-input" name="description" id="description" rows="4" placeholder="Provide as many details as possible." required></textarea>
+    </div>
+    <div class="flex items-center gap-3">
+      <button class="btn-primary" type="submit">Submit Complaint</button>
+      <a class="btn-secondary" href="{{ url_for('citizen.dashboard') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<!-- Load TensorFlow.js and Teachable Machine -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.7.4/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+
+<script>
+// Configuration
+const AI_MODEL_URL = "{{ url_for('static', filename='models/') }}";
+const FALLBACK_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/FzFLbZLp9f/';
+const CONFIDENCE_THRESHOLD = 0.6;
+
+const DEPARTMENT_MAPPING = {
+  'Pothole': 'Road Authority',
+  'Garbage': 'Sanitation Department',
+  'Sewage': 'Water & Sewage Board',
+  'StreetLight': 'Electrical Department',
+  'FallenTree': 'Parks & Horticulture'
+};
+
+const DESCRIPTION_TEMPLATES = {
+  'Pothole': 'I have noticed a pothole at [ADDRESS]. It is creating difficulty for pedestrians and vehicles.',
+  'Garbage': 'There is accumulated garbage at [ADDRESS]. It needs immediate attention for cleanliness.',
+  'Sewage': 'There is sewage overflow/blockage at [ADDRESS]. It is causing unhygienic conditions.',
+  'StreetLight': 'Street light is not working at [ADDRESS]. It is causing safety concerns during night time.',
+  'FallenTree': 'A tree has fallen at [ADDRESS]. It is blocking the path and needs removal.'
+};
+
+// State
+let model = null;
+let currentStream = null;
+let currentLocation = null;
+let capturedImageData = null;
+
+// DOM Elements
+const cameraBtn = document.getElementById('camera-btn');
+const uploadBtn = document.getElementById('upload-btn');
+const fileInput = document.getElementById('file-input');
+const cameraPreview = document.getElementById('camera-preview');
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const captureBtn = document.getElementById('capture-btn');
+const cancelCameraBtn = document.getElementById('cancel-camera-btn');
+const imagePreview = document.getElementById('image-preview');
+const previewImg = document.getElementById('preview-img');
+const removeImageBtn = document.getElementById('remove-image-btn');
+const aiProcessing = document.getElementById('ai-processing');
+const aiResults = document.getElementById('ai-results');
+const aiCategory = document.getElementById('ai-category');
+const aiConfidence = document.getElementById('ai-confidence');
+const getLocationBtn = document.getElementById('get-location-btn');
+const locationInput = document.getElementById('location');
+const locationInfo = document.getElementById('location-info');
+const categorySelect = document.getElementById('category');
+const titleInput = document.getElementById('title');
+const descriptionInput = document.getElementById('description');
+const latitudeInput = document.getElementById('latitude');
+const longitudeInput = document.getElementById('longitude');
+const imageDataInput = document.getElementById('image_data');
+const aiStatus = document.getElementById('ai-status');
+const locationStatus = document.getElementById('location-status');
+
+// Load AI Model
+async function loadAIModel() {
+  try {
+    updateAIStatus('loading');
+    console.log('Loading AI model from:', AI_MODEL_URL);
+    
+    // Try local model first
+    try {
+      const response = await fetch(AI_MODEL_URL + 'model.json');
+      if (response.ok) {
+        model = await tmImage.load(AI_MODEL_URL + 'model.json', AI_MODEL_URL + 'metadata.json');
+        console.log('Local AI model loaded successfully');
+        updateAIStatus('loaded');
+        return;
+      }
+    } catch (error) {
+      console.log('Local model not found, trying fallback...');
+    }
+    
+    // Try fallback online model
+    model = await tmImage.load(FALLBACK_MODEL_URL + 'model.json', FALLBACK_MODEL_URL + 'metadata.json');
+    console.log('Fallback AI model loaded successfully');
+    updateAIStatus('loaded');
+  } catch (error) {
+    console.error('Error loading AI model:', error);
+    updateAIStatus('error');
+  }
+}
+
+function updateAIStatus(status) {
+  const statusEl = aiStatus.querySelector('div');
+  const textEl = aiStatus.querySelector('span');
+  
+  if (status === 'loading') {
+    statusEl.className = 'w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin';
+    textEl.textContent = 'AI Model Loading...';
+  } else if (status === 'loaded') {
+    statusEl.className = 'w-4 h-4 bg-green-500 rounded-full';
+    textEl.textContent = 'AI Model Ready';
+    textEl.className = 'text-sm text-green-600';
+  } else {
+    statusEl.className = 'w-4 h-4 bg-gray-300 rounded-full';
+    textEl.textContent = 'AI Model Error';
+  }
+}
+
+function updateLocationStatus(status) {
+  const statusEl = locationStatus.querySelector('div');
+  const textEl = locationStatus.querySelector('span');
+  
+  if (status === 'loading') {
+    statusEl.className = 'w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin';
+    textEl.textContent = 'Getting Location...';
+  } else if (status === 'loaded') {
+    statusEl.className = 'w-4 h-4 bg-green-500 rounded-full';
+    textEl.textContent = 'Location Ready';
+    textEl.className = 'text-sm text-green-600';
+  } else {
+    statusEl.className = 'w-4 h-4 bg-gray-300 rounded-full';
+    textEl.textContent = 'Location Error';
+  }
+}
+
+// Camera Functions
+cameraBtn.addEventListener('click', async () => {
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      currentStream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } 
+      });
+      video.srcObject = currentStream;
+      cameraPreview.classList.remove('hidden');
+      imagePreview.classList.add('hidden');
+    } else {
+      alert('Camera not supported in this browser');
+    }
+  } catch (error) {
+    console.error('Error accessing camera:', error);
+    alert('Failed to access camera. Please check permissions.');
+  }
+});
+
+captureBtn.addEventListener('click', () => {
+  if (video && canvas) {
+    const ctx = canvas.getContext('2d');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0);
+    
+    const imageData = canvas.toDataURL('image/jpeg');
+    capturedImageData = imageData;
+    imageDataInput.value = imageData;
+    
+    // Stop camera
+    if (currentStream) {
+      currentStream.getTracks().forEach(track => track.stop());
+      currentStream = null;
+    }
+    
+    cameraPreview.classList.add('hidden');
+    previewImg.src = imageData;
+    imagePreview.classList.remove('hidden');
+    
+    processImageWithAI(imageData);
+  }
+});
+
+cancelCameraBtn.addEventListener('click', () => {
+  if (currentStream) {
+    currentStream.getTracks().forEach(track => track.stop());
+    currentStream = null;
+  }
+  cameraPreview.classList.add('hidden');
+});
+
+// File Upload
+uploadBtn.addEventListener('click', () => {
+  fileInput.click();
+});
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const imageData = event.target.result;
+      capturedImageData = imageData;
+      imageDataInput.value = imageData;
+      previewImg.src = imageData;
+      imagePreview.classList.remove('hidden');
+      cameraPreview.classList.add('hidden');
+      processImageWithAI(imageData);
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+removeImageBtn.addEventListener('click', () => {
+  capturedImageData = null;
+  imageDataInput.value = '';
+  imagePreview.classList.add('hidden');
+  aiResults.classList.add('hidden');
+  categorySelect.value = '';
+  titleInput.value = '';
+  descriptionInput.value = '';
+});
+
+// AI Processing
+async function processImageWithAI(imageData) {
+  if (!model) {
+    alert('AI model is still loading. Please wait...');
+    return;
+  }
+  
+  aiProcessing.classList.remove('hidden');
+  aiResults.classList.add('hidden');
+  
+  try {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = imageData;
+    });
+    
+    const prediction = await model.predict(img);
+    
+    let maxConfidence = 0;
+    let predictedClass = '';
+    
+    for (let i = 0; i < prediction.length; i++) {
+      if (prediction[i].probability > maxConfidence) {
+        maxConfidence = prediction[i].probability;
+        predictedClass = prediction[i].className;
+      }
+    }
+    
+    aiProcessing.classList.add('hidden');
+    
+    if (maxConfidence > CONFIDENCE_THRESHOLD) {
+      aiCategory.textContent = predictedClass;
+      aiConfidence.textContent = Math.round(maxConfidence * 100);
+      aiResults.classList.remove('hidden');
+      
+      // Auto-fill form
+      categorySelect.value = predictedClass;
+      if (!titleInput.value) {
+        titleInput.value = `${predictedClass} Issue`;
+      }
+      
+      // Auto-generate description
+      const template = DESCRIPTION_TEMPLATES[predictedClass] || 'Issue detected at [ADDRESS].';
+      const address = locationInput.value || 'this location';
+      descriptionInput.value = template.replace('[ADDRESS]', address);
+    } else {
+      alert(`AI detected: ${predictedClass} but confidence is low (${Math.round(maxConfidence * 100)}%). Please select category manually.`);
+    }
+  } catch (error) {
+    console.error('Error processing image:', error);
+    aiProcessing.classList.add('hidden');
+    alert('Failed to process image with AI');
+  }
+}
+
+// Location Functions
+async function getCurrentLocation() {
+  if (!navigator.geolocation) {
+    alert('Geolocation is not supported by your browser');
+    return;
+  }
+  
+  updateLocationStatus('loading');
+  getLocationBtn.disabled = true;
+  
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const { latitude, longitude } = position.coords;
+      currentLocation = { latitude, longitude };
+      latitudeInput.value = latitude;
+      longitudeInput.value = longitude;
+      
+      // Reverse geocoding
+      try {
+        const address = await reverseGeocode(latitude, longitude);
+        locationInput.value = address;
+        locationInfo.textContent = `Location: ${address}`;
+        updateLocationStatus('loaded');
+      } catch (error) {
+        console.error('Reverse geocoding error:', error);
+        locationInput.value = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+        locationInfo.textContent = `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+        updateLocationStatus('loaded');
+      }
+      
+      getLocationBtn.disabled = false;
+    },
+    (error) => {
+      console.error('Error getting location:', error);
+      alert('Failed to get location. Please enable location access or enter manually.');
+      updateLocationStatus('error');
+      getLocationBtn.disabled = false;
+    }
+  );
+}
+
+async function reverseGeocode(latitude, longitude) {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1&zoom=18&accept-language=en`,
+      { headers: { 'User-Agent': 'CivicIssueReportingSystem/1.0' } }
+    );
+    const data = await response.json();
+    
+    if (data.address) {
+      const addr = data.address;
+      const parts = [];
+      if (addr.house_number) parts.push(addr.house_number);
+      if (addr.road) parts.push(addr.road);
+      if (addr.suburb) parts.push(addr.suburb);
+      if (addr.city) parts.push(addr.city);
+      if (addr.state) parts.push(addr.state);
+      if (addr.postcode) parts.push(addr.postcode);
+      
+      return parts.length > 0 ? parts.join(', ') : data.display_name || `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+    }
+    
+    return data.display_name || `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+  } catch (error) {
+    console.error('Reverse geocoding error:', error);
+    return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+  }
+}
+
+getLocationBtn.addEventListener('click', getCurrentLocation);
+
+// Auto-get location on page load
+window.addEventListener('load', () => {
+  loadAIModel();
+  getCurrentLocation();
+});
+</script>
+{% endblock %}

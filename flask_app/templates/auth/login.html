@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <div class="rounded-2xl bg-white shadow-lg border border-gray-100">
+    <div class="grid gap-0 md:grid-cols-2">
+      <div class="p-8 space-y-6">
+        <div>
+          <p class="text-sm uppercase tracking-wider text-green-600 font-semibold">Welcome Back</p>
+          <h2 class="mt-2 text-2xl font-bold text-gray-900">Sign in to Civic Issue Reporting System</h2>
+          <p class="text-gray-500">Access your citizen or admin workspace.</p>
+        </div>
+        <form method="post" class="space-y-4">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div>
+            <label class="form-label">Email</label>
+            <input class="form-input" type="email" name="email" placeholder="you@example.com" required />
+          </div>
+          <div>
+            <label class="form-label">Password</label>
+            <input class="form-input" type="password" name="password" placeholder="••••••••" required />
+          </div>
+          <div>
+            <label class="form-label">Login as</label>
+            <select class="form-input" name="user_type">
+              <option value="citizen">Citizen</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          <button class="btn-primary w-full" type="submit">Sign In</button>
+        </form>
+        <p class="text-sm text-gray-500">
+          Need an account?
+          <a href="{{ url_for('auth.register') }}" class="text-green-600 font-semibold">Join Now</a>
+        </p>
+      </div>
+      <div class="hidden md:flex flex-col justify-between bg-gradient-to-br from-green-600 to-emerald-500 p-8 text-white rounded-r-2xl">
+        <div>
+          <p class="text-sm uppercase tracking-wider text-white/80">Citizen Impact</p>
+          <h3 class="mt-3 text-2xl font-semibold">Report issues in under 60 seconds.</h3>
+          <p class="mt-4 text-white/90">Capture photos, auto-detect issue types, and get rapid updates.</p>
+        </div>
+        <div class="space-y-3 text-sm">
+          <p class="font-semibold">Highlights</p>
+          <ul class="space-y-2 text-white/90">
+            <li>• AI-guided issue detection</li>
+            <li>• Live status tracking</li>
+            <li>• Interactive city map</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

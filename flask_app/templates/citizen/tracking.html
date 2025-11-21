@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+  <div>
+    <a href="{{ url_for('citizen.dashboard') }}" class="text-sm font-semibold text-green-600">&larr; Back to dashboard</a>
+    <h1 class="mt-2 text-3xl font-bold text-gray-900">{{ complaint.title }}</h1>
+    <p class="text-gray-500">{{ complaint.location }} • {{ complaint.category }}</p>
+  </div>
+
+  <div class="rounded-2xl bg-white border border-gray-100 shadow-lg p-8 space-y-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="pill pill-{{ complaint.status }}">{{ complaint.status.replace('_', ' ').title() }}</span>
+      <span class="pill">{{ complaint.priority.title() }} Priority</span>
+      <span class="text-sm text-gray-500">Reported {{ complaint.created_at.strftime('%b %d, %Y %I:%M %p') }}</span>
+    </div>
+    <p class="text-gray-700">{{ complaint.description }}</p>
+    <img src="{{ complaint.image }}" class="w-full rounded-xl object-cover" alt="{{ complaint.title }}" />
+
+    <div class="space-y-3">
+      <h2 class="text-xl font-semibold text-gray-900">Progress Timeline</h2>
+      <ol class="space-y-3 text-sm text-gray-600">
+        <li class="timeline-step active">
+          <p class="font-semibold text-gray-900">Complaint Registered</p>
+          <p>Submitted through Civic Issue Reporting System portal.</p>
+        </li>
+        <li class="timeline-step {% if complaint.status in ['pending','in_progress','resolved'] %}active{% endif %}">
+          <p class="font-semibold text-gray-900">Sent to Department</p>
+          <p>Smart routing forwarded the issue to the right authority.</p>
+        </li>
+        <li class="timeline-step {% if complaint.status in ['in_progress','resolved'] %}active{% endif %}">
+          <p class="font-semibold text-gray-900">Task Assigned</p>
+          <p>Team is working on a fix.</p>
+        </li>
+        <li class="timeline-step {% if complaint.status == 'resolved' %}active{% endif %}">
+          <p class="font-semibold text-gray-900">Issue Resolved</p>
+          <p>Mark as complete and share feedback.</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
