@@ -1,6 +1,6 @@
-# UrbanSetu - Civic Issue Reporting Platform
+#  Civic Issue Reporting Platform
 
-> **आवाज़ उठाओ, बदलाव लाओ** (Raise Your Voice, Bring Change)
+> Raise Your Voice, Bring Change)
 
 <!-- FORCE VERCEL DEPLOYMENT - Version 1.1.0 - All features working -->
 
@@ -122,27 +122,4 @@ A modern, AI-powered civic issue reporting and resolution platform designed for 
 - **Analytics**: Department-wise performance metrics
 - **Bulk Actions**: Efficient complaint processing tools
 
-## 🚀 Deployment
 
-### Build Process
-```bash
-npm run build
-```
-
-### Deployment Options
-- **Netlify**: Drag and drop the build folder
-- **Vercel**: Connect GitHub repository
-- **AWS S3**: Upload build files to S3 bucket
-- **Heroku**: Deploy with buildpacks
-
-## 📞 Support
-
-For support and questions:
-- **Email**: bajpai.connect@gmail.com
-- **Documentation**: [click here](https://drive.google.com/file/d/1umABX31xuKR2Cy4fa7106CNS9N19wepO/view)
-
----
-
-**Made with ❤️ for better cities and communities**
-
-*UrbanSetu - Empowering citizens to build better cities, one report at a time.*
