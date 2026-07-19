@@ -55,7 +55,7 @@ const LandingPage = () => {
     {
       name: "Subhanshi Mishra",
       role: "PHD Scholar, Bangalore",
-      content: "UrbanSetu made it so easy to report the pothole near my house. It was fixed within 3 days!",
+      content: "Civic Issue Reporting System made it so easy to report the pothole near my house. The AI detected it automatically and it was fixed within 3 days!",
       rating: 5
     },
     {
@@ -84,9 +84,9 @@ const LandingPage = () => {
               className="flex items-center space-x-2"
             >
               <div className="w-8 h-8 rounded-lg flex items-center justify-center">
-                <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" alt="UrbanSetu Logo" className="w-8 h-8 object-contain" />
+                <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" alt="Civic Issue Reporting System Logo" className="w-8 h-8 object-contain" />
               </div>
-              <span className="text-xl font-bold text-gradient">UrbanSetu</span>
+              <span className="text-xl font-bold text-gradient">Civic Issue Reporting System</span>
             </motion.div>
             
             <div className="flex items-center space-x-4">
@@ -119,7 +119,7 @@ const LandingPage = () => {
             >
               <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mb-4">
                 Welcome to{' '}
-                <span className="text-gradient">UrbanSetu</span>
+                <span className="text-gradient">Civic Issue Reporting System</span>
               </h1>
               <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 mb-2">
                 आवाज़ उठाओ, बदलाव लाओ
@@ -390,7 +390,7 @@ const LandingPage = () => {
               What Citizens Say
             </h2>
             <p className="text-lg text-gray-600 dark:text-gray-400 max-w-3xl mx-auto">
-              Real feedback from users who have experienced the power of UrbanSetu.
+              Real feedback from users who have experienced the power of Civic Issue Reporting System.
             </p>
           </motion.div>
 
@@ -446,7 +446,7 @@ const LandingPage = () => {
               Ready to Make a Difference?
             </h2>
             <p className="text-lg text-primary-100 mb-8 max-w-2xl mx-auto">
-              Join UrbanSetu today and be part of the change. Report issues, track progress, and help build better cities.
+              Join Civic Issue Reporting System today and be part of the change. Report issues with AI photo detection, track progress, and help build better cities.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to="/register" className="bg-white text-primary-600 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
@@ -467,9 +467,9 @@ const LandingPage = () => {
             <div className="col-span-1 md:col-span-2">
               <div className="flex items-center space-x-2 mb-4">
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center">
-                  <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" alt="UrbanSetu Logo" className="w-8 h-8 object-contain" />
+                  <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" alt="Civic Issue Reporting System Logo" className="w-8 h-8 object-contain" />
                 </div>
-                <span className="text-xl font-bold">UrbanSetu</span>
+                <span className="text-xl font-bold">Civic Issue Reporting System</span>
               </div>
               <p className="text-gray-400 mb-4 max-w-md">
                 Empowering citizens to report civic issues and track their resolution through AI-powered technology and transparent communication.
@@ -505,7 +505,7 @@ const LandingPage = () => {
           </div>
           
           <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2025 Urbansetu. All rights reserved. Building better cities, one report at a time.</p>
+            <p>&copy; 2025 Civic Issue Reporting System. All rights reserved. Building better cities, one report at a time.</p>
           </div>
         </div>
       </footer>

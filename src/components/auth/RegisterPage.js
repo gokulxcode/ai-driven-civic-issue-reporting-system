@@ -54,12 +54,12 @@ const RegisterPage = () => {
         >
           <div className="flex items-center justify-center space-x-2 mb-4">
             <div className="w-10 h-10 rounded-lg flex items-center justify-center">
-              <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" alt="UrbanSetu Logo" className="w-10 h-10 object-contain" />
+              <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" alt="Civic Issue Reporting System Logo" className="w-10 h-10 object-contain" />
             </div>
-            <span className="text-2xl font-bold text-gradient">UrbanSetu</span>
+            <span className="text-2xl font-bold text-gradient">Civic Issue Reporting System</span>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-            Join UrbanSetu
+            Join Civic Issue Reporting System
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             Be part of the change in your city

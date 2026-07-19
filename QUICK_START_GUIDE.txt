@@ -1,0 +1,158 @@
+================================================================================
+  QUICK START GUIDE - Civic Issue Reporting System
+================================================================================
+
+HOW TO START THE APPLICATION:
+================================================================================
+
+1. Go to: UrbanSetu-main folder
+
+2. Double-click: COMPLETE_SETUP.bat
+
+3. Wait for two windows to open:
+   - Backend window (Flask server)
+   - Frontend window (React server)
+
+4. Browser opens automatically to: http://localhost:3000
+
+5. Keep both windows open while using the app!
+
+
+HOW TO USE THE APPLICATION:
+================================================================================
+
+STEP 1: ACCESS
+--------------
+Open browser: http://localhost:3000
+
+You'll see the landing page.
+
+
+STEP 2: LOGIN/REGISTER
+-----------------------
+- Click "Get Started" or "Login"
+- Register as new user OR login with existing account
+- Select "Citizen" as user type
+
+
+STEP 3: REPORT AN ISSUE
+------------------------
+1. Click "Report New Issue" button
+
+2. Step 1 - Capture Image:
+   - Click "Take Photo" (uses camera)
+   - OR "Upload Image" (select file)
+   - Wait for AI to analyze
+
+3. Step 2 - Fill Details:
+   - Category: Auto-filled by AI
+   - Priority: Select level
+   - Description: Auto-generated (can edit)
+   - Use microphone for voice input
+
+4. Step 3 - Set Location:
+   - Address: Auto-filled from GPS
+   - Click map to set exact location
+   - Review summary
+
+5. Click "Submit Report"
+
+
+STEP 4: VIEW REPORTS
+---------------------
+- Dashboard shows all your reports
+- Click any report to see details
+- View status timeline
+- Track progress
+
+
+FEATURES:
+================================================================================
+
+✓ AI-Powered Detection
+  - Automatically detects issue type from image
+  - Suggests category and department
+
+✓ GPS Location
+  - Automatic location detection
+  - Map-based location selection
+
+✓ Voice Description
+  - Click microphone icon
+  - Speak your description
+
+✓ Status Tracking
+  - See real-time status updates
+  - View complete timeline
+
+✓ Dark Mode
+  - Toggle light/dark theme
+  - Click moon/sun icon
+
+
+NAVIGATION:
+================================================================================
+
+Landing Page (/)
+  → Login/Register
+
+Citizen Dashboard (/citizen)
+  → View all reports
+  → Statistics
+  → Report new issue
+
+Report Complaint (/citizen/report)
+  → 3-step reporting process
+
+Complaint Tracking (/citizen/tracking/:id)
+  → View report details
+  → Status timeline
+
+
+TROUBLESHOOTING:
+================================================================================
+
+Problem: Page not loading
+Solution: Check both terminal windows are open and running
+
+Problem: Can't submit report
+Solution: Make sure image is uploaded and all fields filled
+
+Problem: AI not working
+Solution: Select category manually, model may not be loaded
+
+Problem: Location not working
+Solution: Allow browser location permissions, or enter manually
+
+
+IMPORTANT:
+================================================================================
+
+✓ Keep both terminal windows OPEN
+✓ Backend must be running on port 5000
+✓ Frontend must be running on port 3000
+✓ Don't close the terminal windows!
+
+
+RESTART:
+================================================================================
+
+To restart:
+1. Close both terminal windows
+2. Run COMPLETE_SETUP.bat again
+
+
+TEST:
+================================================================================
+
+Backend: http://localhost:5000/api/health
+Frontend: http://localhost:3000
+
+Both should work!
+
+
+================================================================================
+  Ready to use! Start reporting civic issues! 🎉
+================================================================================
+
+

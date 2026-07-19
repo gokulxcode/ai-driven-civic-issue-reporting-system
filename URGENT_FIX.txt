@@ -1,0 +1,79 @@
+================================================================================
+  URGENT FIX: Connection Refused Error
+================================================================================
+
+PROBLEM: You're getting "ERR_CONNECTION_REFUSED" because servers aren't running.
+
+SOLUTION: Follow these steps EXACTLY:
+
+================================================================================
+STEP 1: Open File Explorer
+================================================================================
+Navigate to this folder:
+  C:\Users\lenovo\OneDrive\Desktop\civic issue reporting system\UrbanSetu-main
+
+================================================================================
+STEP 2: Double-Click This File
+================================================================================
+  START_HERE_FIRST.bat
+
+This will automatically:
+  ✓ Check Python and Node.js
+  ✓ Install all dependencies
+  ✓ Create .env files
+  ✓ Start both servers
+
+================================================================================
+STEP 3: Wait for Two Windows to Open
+================================================================================
+
+Window 1 - Backend:
+  Should show: "* Running on http://0.0.0.0:5000"
+  KEEP THIS WINDOW OPEN!
+
+Window 2 - Frontend:
+  Should show: "Compiled successfully!"
+  Browser should open automatically
+  KEEP THIS WINDOW OPEN!
+
+================================================================================
+STEP 4: Open Browser
+================================================================================
+Go to: http://localhost:3000
+
+You should see the landing page!
+
+================================================================================
+IF IT STILL DOESN'T WORK:
+================================================================================
+
+1. Check the two windows that opened - look for ERROR messages (red text)
+
+2. Make sure:
+   - Python is installed (python.org)
+   - Node.js is installed (nodejs.org)
+   - MySQL is running (if using database)
+
+3. Try manual start:
+   
+   Terminal 1:
+   cd "C:\Users\lenovo\OneDrive\Desktop\civic issue reporting system\UrbanSetu-main\backend"
+   python app.py
+   
+   Terminal 2 (NEW WINDOW):
+   cd "C:\Users\lenovo\OneDrive\Desktop\civic issue reporting system\UrbanSetu-main"
+   npm start
+
+4. Check for errors in terminal windows
+
+================================================================================
+KEY POINT:
+================================================================================
+BOTH SERVERS MUST BE RUNNING AT THE SAME TIME!
+
+If you close the terminal windows, servers stop = connection refused error.
+
+Keep both windows open while using the application!
+
+================================================================================
+

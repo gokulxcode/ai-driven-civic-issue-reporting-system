@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
-import * as tmImage from '@teachablemachine/image';
 import { 
   Camera, 
   Upload, 
@@ -20,11 +19,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import toast from 'react-hot-toast';
 import GoogleMap from '../common/GoogleMap';
 
-// AI Model Integration
-const AI_MODEL_URL = '/models/';
-const FALLBACK_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/FzFLbZLp9f/';
+// Backend API Configuration
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 const AI_CLASSES = ['Pothole', 'Garbage', 'Sewage', 'StreetLight', 'FallenTree'];
 const CONFIDENCE_THRESHOLD = 0.6;
 
@@ -60,11 +59,8 @@ const ReportComplaint = () => {
   const [currentLocation, setCurrentLocation] = useState(null);
   const [currentAddress, setCurrentAddress] = useState(null);
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
-  const [model, setModel] = useState(null);
-  const [modelLoading, setModelLoading] = useState(true);
   const [isListening, setIsListening] = useState(false);
   const [recognition, setRecognition] = useState(null);
-  const [aiModelLoaded, setAiModelLoaded] = useState(false);
   const [locationLoaded, setLocationLoaded] = useState(false);
 
   const {
@@ -88,54 +84,6 @@ const ReportComplaint = () => {
 
   const watchedCategory = watch('category');
   const watchedDescription = watch('description');
-
-  // Load AI Model
-  useEffect(() => {
-    const loadModel = async () => {
-      try {
-        setModelLoading(true);
-        console.log('Loading AI model from local files...');
-        console.log('Model URL:', AI_MODEL_URL + 'model.json');
-        console.log('Metadata URL:', AI_MODEL_URL + 'metadata.json');
-        
-        // Test if files are accessible
-        const modelResponse = await fetch(AI_MODEL_URL + 'model.json');
-        const metadataResponse = await fetch(AI_MODEL_URL + 'metadata.json');
-        
-        if (!modelResponse.ok) {
-          throw new Error(`Model file not accessible: ${modelResponse.status}`);
-        }
-        if (!metadataResponse.ok) {
-          throw new Error(`Metadata file not accessible: ${metadataResponse.status}`);
-        }
-        
-        console.log('Model files are accessible, loading with Teachable Machine...');
-        const model = await tmImage.load(AI_MODEL_URL + 'model.json', AI_MODEL_URL + 'metadata.json');
-        setModel(model);
-        setModelLoading(false);
-        setAiModelLoaded(true);
-        console.log('Model loaded successfully:', model);
-      } catch (error) {
-        console.error('Error loading local AI model:', error);
-        console.log('Trying fallback online model...');
-        
-        try {
-          // Try fallback online model
-          const fallbackModel = await tmImage.load(FALLBACK_MODEL_URL + 'model.json', FALLBACK_MODEL_URL + 'metadata.json');
-          setModel(fallbackModel);
-          setModelLoading(false);
-          setAiModelLoaded(true);
-          console.log('Fallback model loaded successfully:', fallbackModel);
-        } catch (fallbackError) {
-          console.error('Error loading fallback model:', fallbackError);
-          setModelLoading(false);
-          console.error('Failed to load AI model from both local and online sources');
-        }
-      }
-    };
-
-    loadModel();
-  }, []);
 
   // Initialize speech recognition
   useEffect(() => {
@@ -451,68 +399,141 @@ const ReportComplaint = () => {
     }
   };
 
-  // Process image with AI
+  // Process image with AI (backend API call)
   const processImageWithAI = async (imageData) => {
     setIsProcessing(true);
+    setAiPrediction(null); // Reset previous prediction
+    
+    // Show processing toast
+    toast.loading('Analyzing image with AI...', { id: 'ai-processing' });
     
     try {
-      if (!model) {
-        console.error('AI model not loaded yet. Please wait...');
-        setIsProcessing(false);
-        return;
-      }
-
-      // Create an image element from the data URL
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = imageData;
-      });
-
-      // Get prediction from the model
-      const prediction = await model.predict(img);
-      
-      // Find the highest confidence prediction
-      let maxConfidence = 0;
-      let predictedClass = '';
-      
-      for (let i = 0; i < prediction.length; i++) {
-        if (prediction[i].probability > maxConfidence) {
-          maxConfidence = prediction[i].probability;
-          predictedClass = prediction[i].className;
+      // Convert data URL to blob
+      const dataUrlToBlob = (dataUrl) => {
+        const arr = dataUrl.split(',');
+        const mime = arr[0].match(/:(.*?);/)[1];
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) {
+          u8arr[n] = bstr.charCodeAt(n);
         }
+        return new Blob([u8arr], { type: mime });
+      };
+      
+      const blob = dataUrlToBlob(imageData);
+      
+      // Create form data
+      const formData = new FormData();
+      formData.append('image', blob, 'image.jpg');
+      
+      if (currentLocation) {
+        formData.append('latitude', currentLocation.latitude.toString());
+        formData.append('longitude', currentLocation.longitude.toString());
+      } else {
+        // Use default location if not available
+        formData.append('latitude', '26.8467');
+        formData.append('longitude', '80.9462');
       }
-
+      
+      if (user && user.id) {
+        formData.append('user_id', user.id);
+      }
+      
+      // Add category if available (for manual selection fallback)
+      if (watchedCategory) {
+        formData.append('label', watchedCategory);
+        formData.append('category', watchedCategory);
+      }
+      
+      // Call Flask backend API
+      const apiResponse = await fetch(`${API_BASE_URL}/predict`, {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!apiResponse.ok) {
+        let errorData;
+        try {
+          errorData = await apiResponse.json();
+        } catch {
+          errorData = { error: `HTTP ${apiResponse.status}: ${apiResponse.statusText}` };
+        }
+        throw new Error(errorData.error || 'Prediction failed');
+      }
+      
+      const result = await apiResponse.json();
+      
       const aiPrediction = {
-        className: predictedClass,
-        probability: maxConfidence
+        className: result.label,
+        probability: result.confidence,
+        department: result.department,
+        report_id: result.report_id
       };
       
       setAiPrediction(aiPrediction);
       
-      if (aiPrediction.probability > CONFIDENCE_THRESHOLD) {
-        const category = aiPrediction.className;
+      // Dismiss loading toast
+      toast.dismiss('ai-processing');
+      
+      // Use prediction or manual selection
+      const category = aiPrediction.className || watchedCategory;
+      if (category) {
         setValue('category', category);
-        setValue('department', DEPARTMENT_MAPPING[category]);
+        if (aiPrediction.department) {
+          setValue('department', aiPrediction.department);
+        } else {
+          setValue('department', DEPARTMENT_MAPPING[category] || 'General Department');
+        }
         
-        // Auto-generate description
-        const template = DESCRIPTION_TEMPLATES[category];
-        const address = currentAddress || (currentLocation ? 
-          `${currentLocation.latitude.toFixed(6)}, ${currentLocation.longitude.toFixed(6)}` : 
-          '[ADDRESS]');
-        const description = template.replace('[ADDRESS]', address);
-        setValue('description', description);
+        // Auto-generate description if not already set
+        if (!watchedDescription) {
+          const template = DESCRIPTION_TEMPLATES[category];
+          if (template) {
+            const address = currentAddress || (currentLocation ? 
+              `${currentLocation.latitude.toFixed(6)}, ${currentLocation.longitude.toFixed(6)}` : 
+              '[ADDRESS]');
+            const description = template.replace('[ADDRESS]', address);
+            setValue('description', description);
+          }
+        }
         
-        console.log(`AI detected: ${category} (${(aiPrediction.probability * 100).toFixed(1)}% confidence)`);
-      } else {
-        console.warn('AI confidence too low. Please select category manually.');
+        if (aiPrediction.probability > CONFIDENCE_THRESHOLD) {
+          const confidencePercent = Math.round(aiPrediction.probability * 100);
+          toast.success(`AI detected: ${category} (${confidencePercent}% confidence)`, {
+            duration: 4000,
+            icon: '🤖'
+          });
+          console.log(`AI detected: ${category} (${confidencePercent}% confidence)`);
+        } else {
+          const confidencePercent = Math.round(aiPrediction.probability * 100);
+          toast(`AI detected: ${category} but confidence is low (${confidencePercent}%). Please verify.`, {
+            duration: 4000,
+            icon: '⚠️'
+          });
+          console.log(`Low confidence prediction: ${category} (${confidencePercent}%)`);
+        }
       }
     } catch (error) {
       console.error('Error processing image:', error);
-      console.error('Failed to process image with AI');
+      const errorMessage = error.message || 'Failed to process image with AI';
+      
+      // Dismiss loading toast
+      toast.dismiss('ai-processing');
+      
+      // Show user-friendly error message
+      if (errorMessage.includes('Network') || errorMessage.includes('Failed to fetch')) {
+        toast.error('Unable to connect to AI service. Please check if the backend server is running or select category manually.');
+      } else if (errorMessage.includes('400') || errorMessage.includes('No image')) {
+        toast.error('Invalid image. Please select a valid image file.');
+      } else if (errorMessage.includes('500')) {
+        toast.error('AI service error. Please try again or select category manually.');
+      } else {
+        toast.error('AI detection failed. You can still report by selecting the category manually.');
+      }
+      
+      // Don't clear the image - let user continue with manual selection
+      console.log('AI detection failed, allowing manual category selection');
     } finally {
       setIsProcessing(false);
     }
@@ -535,30 +556,62 @@ const ReportComplaint = () => {
   // Submit form
   const onSubmit = async (data) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      const complaintData = {
-        ...data,
-        image: capturedImage,
-        aiPrediction: aiPrediction,
-        userId: user.id,
-        createdAt: new Date().toISOString(),
-        status: 'pending'
-      };
-      
-      console.log('Complaint submitted:', complaintData);
-      console.log('Complaint submitted successfully!');
+      // If image was already processed, the report was created during prediction
+      // Otherwise, create a new report with the form data
+      if (!aiPrediction || !aiPrediction.report_id) {
+        // Create report if not already created during prediction
+        if (capturedImage) {
+          // Convert data URL to blob
+          const dataUrlToBlob = (dataUrl) => {
+            const arr = dataUrl.split(',');
+            const mime = arr[0].match(/:(.*?);/)[1];
+            const bstr = atob(arr[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) {
+              u8arr[n] = bstr.charCodeAt(n);
+            }
+            return new Blob([u8arr], { type: mime });
+          };
+          
+          const blob = dataUrlToBlob(capturedImage);
+          
+          const formData = new FormData();
+          formData.append('image', blob, 'image.jpg');
+          formData.append('latitude', data.latitude || (currentLocation ? currentLocation.latitude.toString() : '26.8467'));
+          formData.append('longitude', data.longitude || (currentLocation ? currentLocation.longitude.toString() : '80.9462'));
+          formData.append('description', data.description);
+          
+          if (user && user.id) {
+            formData.append('user_id', user.id);
+          }
+          
+          const apiResponse = await fetch(`${API_BASE_URL}/predict`, {
+            method: 'POST',
+            body: formData
+          });
+          
+          if (!apiResponse.ok) {
+            let errorData;
+            try {
+              errorData = await apiResponse.json();
+            } catch {
+              errorData = { error: `HTTP ${apiResponse.status}: ${apiResponse.statusText}` };
+            }
+            throw new Error(errorData.error || 'Failed to submit report');
+          }
+          
+          const result = await apiResponse.json();
+          console.log('Report submitted successfully:', result);
+        }
+      } else {
+        console.log('Report already created during prediction:', aiPrediction.report_id);
+      }
       
       // Store complaint submission flag in localStorage to trigger progress bar
       const submissionTime = new Date().toISOString();
       localStorage.setItem('complaintSubmitted', 'true');
       localStorage.setItem('complaintSubmittedTime', submissionTime);
-      
-      console.log('Stored localStorage flags:', {
-        complaintSubmitted: localStorage.getItem('complaintSubmitted'),
-        complaintSubmittedTime: localStorage.getItem('complaintSubmittedTime')
-      });
       
       navigate('/citizen');
     } catch (error) {
@@ -617,24 +670,10 @@ const ReportComplaint = () => {
         {/* Status Indicators */}
         <div className="mb-8">
           <div className="flex items-center justify-center space-x-4">
-            {/* AI Model Status */}
+            {/* Backend API Status */}
             <div className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-dark-700 rounded-lg shadow-sm border border-gray-200 dark:border-dark-600">
-              {modelLoading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
-                  <span className="text-sm text-gray-600 dark:text-gray-400">AI Model</span>
-                </>
-              ) : aiModelLoaded ? (
-                <>
-                  <CheckCircle className="w-4 h-4 text-green-500" />
-                  <span className="text-sm text-green-600 dark:text-green-400">AI Model</span>
-                </>
-              ) : (
-                <>
-                  <div className="w-4 h-4 border-2 border-gray-300 rounded-full"></div>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">AI Model</span>
-                </>
-              )}
+              <CheckCircle className="w-4 h-4 text-green-500" />
+              <span className="text-sm text-green-600 dark:text-green-400">Backend API</span>
             </div>
 
             {/* Location Status */}
@@ -677,21 +716,14 @@ const ReportComplaint = () => {
                   <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
                     Capture the Issue
                   </h2>
-                  <p className="text-gray-600 dark:text-gray-400">
+                  <p className="text-gray-600 dark:text-gray-400 mb-2">
                     Take a clear photo or upload an image of the civic issue
                   </p>
+                  <p className="text-sm text-primary-600 dark:text-primary-400 flex items-center justify-center gap-1">
+                    <Zap className="w-4 h-4" />
+                    AI will automatically detect the issue type from your photo
+                  </p>
                   
-                  {/* Model Loading Status */}
-                  {modelLoading && (
-                    <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                      <div className="flex items-center justify-center space-x-2">
-                        <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
-                        <span className="text-sm text-blue-600 dark:text-blue-400">
-                          Loading AI model...
-                        </span>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {!capturedImage ? (
@@ -701,7 +733,7 @@ const ReportComplaint = () => {
                       <button
                         type="button"
                         onClick={captureImage}
-                        disabled={isCapturing || modelLoading}
+                        disabled={isCapturing}
                         className="btn-primary flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Camera className="w-5 h-5" />
@@ -711,8 +743,7 @@ const ReportComplaint = () => {
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        disabled={modelLoading}
-                        className="btn-secondary flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-secondary flex items-center justify-center space-x-2"
                       >
                         <Upload className="w-5 h-5" />
                         <span>Upload Image</span>
@@ -781,28 +812,120 @@ const ReportComplaint = () => {
 
                     {/* AI Processing Status */}
                     {isProcessing && (
-                      <div className="flex items-center justify-center space-x-2 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                        <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-                        <span className="text-blue-600 dark:text-blue-400">
-                          AI is analyzing the image...
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="flex items-center justify-center space-x-2 p-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg border border-blue-200 dark:border-blue-800"
+                      >
+                        <Loader2 className="w-5 h-5 text-blue-600 dark:text-blue-400 animate-spin" />
+                        <span className="text-blue-600 dark:text-blue-400 font-medium">
+                          AI is analyzing your image...
                         </span>
-                      </div>
+                        <Zap className="w-4 h-4 text-yellow-500 animate-pulse" />
+                      </motion.div>
                     )}
 
                     {/* AI Prediction Results */}
                     {aiPrediction && !isProcessing && (
-                      <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className={`p-4 rounded-lg border-2 ${
+                          aiPrediction.probability > CONFIDENCE_THRESHOLD
+                            ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700'
+                            : 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-700'
+                        }`}
+                      >
                         <div className="flex items-center space-x-2 mb-2">
-                          <Zap className="w-5 h-5 text-green-600" />
-                          <span className="font-medium text-green-800 dark:text-green-200">
+                          <Zap className={`w-5 h-5 ${
+                            aiPrediction.probability > CONFIDENCE_THRESHOLD
+                              ? 'text-green-600 dark:text-green-400'
+                              : 'text-yellow-600 dark:text-yellow-400'
+                          }`} />
+                          <span className={`font-semibold ${
+                            aiPrediction.probability > CONFIDENCE_THRESHOLD
+                              ? 'text-green-800 dark:text-green-200'
+                              : 'text-yellow-800 dark:text-yellow-200'
+                          }`}>
                             AI Detection Results
                           </span>
                         </div>
-                        <p className="text-green-700 dark:text-green-300">
-                          Detected: <strong>{aiPrediction.className}</strong> 
-                          {' '}({Math.round(aiPrediction.probability * 100)}% confidence)
-                        </p>
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <p className={`font-semibold ${
+                              aiPrediction.probability > CONFIDENCE_THRESHOLD
+                                ? 'text-green-900 dark:text-green-100'
+                                : 'text-yellow-900 dark:text-yellow-100'
+                            }`}>
+                              Issue Type Detected:
+                            </p>
+                            <span className={`px-3 py-1 rounded-full text-sm font-bold ${
+                              aiPrediction.probability > CONFIDENCE_THRESHOLD
+                                ? 'bg-green-200 dark:bg-green-800 text-green-900 dark:text-green-100'
+                                : 'bg-yellow-200 dark:bg-yellow-800 text-yellow-900 dark:text-yellow-100'
+                            }`}>
+                              {aiPrediction.className}
+                            </span>
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <span className={`text-sm ${
+                              aiPrediction.probability > CONFIDENCE_THRESHOLD
+                                ? 'text-green-700 dark:text-green-300'
+                                : 'text-yellow-700 dark:text-yellow-300'
+                            }`}>
+                              AI Confidence:
+                            </span>
+                            <span className={`font-bold ${
+                              aiPrediction.probability > CONFIDENCE_THRESHOLD
+                                ? 'text-green-700 dark:text-green-300'
+                                : 'text-yellow-700 dark:text-yellow-300'
+                            }`}>
+                              {Math.round(aiPrediction.probability * 100)}%
+                            </span>
+                          </div>
+                          
+                          {aiPrediction.department && (
+                            <div className="flex items-center justify-between pt-2 border-t border-gray-200 dark:border-gray-700">
+                              <span className={`text-sm ${
+                                aiPrediction.probability > CONFIDENCE_THRESHOLD
+                                  ? 'text-green-700 dark:text-green-300'
+                                  : 'text-yellow-700 dark:text-yellow-300'
+                              }`}>
+                                Assigned Department:
+                              </span>
+                              <span className={`text-sm font-semibold ${
+                                aiPrediction.probability > CONFIDENCE_THRESHOLD
+                                  ? 'text-green-800 dark:text-green-200'
+                                  : 'text-yellow-800 dark:text-yellow-200'
+                              }`}>
+                                {aiPrediction.department}
+                              </span>
                       </div>
+                          )}
+                          
+                          <div className={`mt-3 p-2 rounded text-xs ${
+                            aiPrediction.probability > CONFIDENCE_THRESHOLD
+                              ? 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200'
+                              : 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200'
+                          }`}>
+                            {aiPrediction.probability > CONFIDENCE_THRESHOLD ? (
+                              <span className="flex items-center gap-1">
+                                <CheckCircle className="w-3 h-3" /> Form has been auto-filled with detected information.
+                              </span>
+                            ) : (
+                              <span className="flex items-center gap-1">
+                                <AlertCircle className="w-3 h-3" /> Low confidence detected. Please verify the category below.
+                              </span>
+                            )}
+                          </div>
+                          {aiPrediction.department && (
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              Department: <strong>{aiPrediction.department}</strong>
+                            </p>
+                          )}
+                        </div>
+                      </motion.div>
                     )}
                   </div>
                 )}

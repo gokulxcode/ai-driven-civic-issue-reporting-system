@@ -23,6 +23,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { format, formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
+import { fetchReport } from '../../utils/api';
 
 const ComplaintTracking = () => {
   const { id } = useParams();
@@ -37,201 +38,116 @@ const ComplaintTracking = () => {
   const [rating, setRating] = useState(0);
   const [showRating, setShowRating] = useState(false);
 
-  // Mock data - replace with actual API calls
+  // Fetch complaint details from Flask backend
   useEffect(() => {
     const loadComplaint = async () => {
       setLoading(true);
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Get the appropriate image based on complaint ID
-      const getImageForComplaint = (complaintId) => {
-        switch (complaintId) {
-          case '1': return 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/pothole.jpg';
-          case '2': return 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/streetlight.jpg';
-          case '3': return 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/garbage.png';
-          case '4': return 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/water.jpg';
-          default: return 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/pothole.jpg';
-        }
-      };
+      try {
+        const reportData = await fetchReport(id);
+        
+        // Transform backend data to match frontend format
+        const transformedComplaint = {
+          id: reportData.id.toString(),
+          title: `${reportData.label} Issue`,
+          description: reportData.description || `Issue reported at ${reportData.latitude}, ${reportData.longitude}`,
+          status: reportData.status,
+          priority: 'medium', // Default priority
+          category: reportData.label,
+          department: reportData.department || 'General Department',
+          location: reportData.description || `Lat: ${reportData.latitude}, Lng: ${reportData.longitude}`,
+          address: reportData.description || `${reportData.latitude}, ${reportData.longitude}`,
+          latitude: reportData.latitude,
+          longitude: reportData.longitude,
+          image: reportData.images && reportData.images.length > 0 
+            ? `http://localhost:5000/${reportData.images[0]}` 
+            : null,
+          createdAt: reportData.created_at ? new Date(reportData.created_at) : new Date(),
+          updatedAt: reportData.updated_at ? new Date(reportData.updated_at) : new Date(),
+          estimatedResolution: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), // Default estimate
+          reporter: {
+            name: user?.name || 'Anonymous',
+            email: user?.email || '',
+            phone: user?.phone || ''
+          },
+          assignedTo: {
+            name: 'Department Staff',
+            department: reportData.department || 'General Department',
+            phone: '',
+            email: ''
+          },
+          aiPrediction: {
+            className: reportData.label,
+            probability: reportData.confidence
+          }
+        };
 
-      // Get AI probability based on category
-      const getAIProbability = (category) => {
-        switch (category) {
-          case 'Pothole': return 0.87;
-          case 'StreetLight': return 0.92;
-          case 'Garbage': return 0.78;
-          case 'Water': return 0.95;
-          default: return 0.85;
-        }
-      };
+        // Transform status history to timeline format
+        const transformedTimeline = (reportData.status_history || []).map((history, index) => {
+          let statusTitle = 'Status Updated';
+          let statusDescription = `Status changed from ${history.old_status || 'N/A'} to ${history.new_status}`;
+          let statusIcon = <AlertCircle className="w-5 h-5" />;
+          let statusColor = 'text-blue-600 bg-blue-100 dark:bg-blue-900/30';
 
-      // Get complaint details based on ID
-      const getComplaintDetails = (complaintId) => {
-        switch (complaintId) {
-          case '1':
-            return {
-              title: 'Pothole on Main Road',
-              description: 'Large pothole causing traffic issues and safety concerns for pedestrians and vehicles.',
-              category: 'Pothole',
-              department: 'Road Authority',
-              location: 'Main Road, Sector 15',
-              address: 'Main Road, Sector 15, Noida, Uttar Pradesh 201301',
-              status: 'resolved',
-              priority: 'high'
-            };
-          case '2':
-            return {
-              title: 'Broken Street Light',
-              description: 'Street light not working near park, causing safety issues for pedestrians.',
-              category: 'StreetLight',
-              department: 'Electrical Dept',
-              location: 'Park Road, Sector 12',
-              address: 'Park Road, Sector 12, Noida, Uttar Pradesh 201301',
-              status: 'in_progress',
-              priority: 'medium'
-            };
-          case '3':
-            return {
-              title: 'Garbage Accumulation',
-              description: 'Garbage not being collected regularly, causing health and hygiene issues.',
-              category: 'Garbage',
-              department: 'Sanitation Dept',
-              location: 'Residential Area, Sector 8',
-              address: 'Residential Area, Sector 8, Noida, Uttar Pradesh 201301',
-              status: 'pending',
-              priority: 'high'
-            };
-          case '4':
-            return {
-              title: 'Water Leakage',
-              description: 'Water pipe burst causing flooding in the area, immediate attention required.',
-              category: 'Water',
-              department: 'Water Board',
-              location: 'Near Community Center, Sector 5',
-              address: 'Near Community Center, Sector 5, Noida, Uttar Pradesh 201301',
-              status: 'registered',
-              priority: 'urgent'
-            };
-          default:
-            return {
-              title: 'Pothole on Main Road',
-              description: 'Large pothole causing traffic issues and safety concerns for pedestrians and vehicles.',
-              category: 'Pothole',
-              department: 'Road Authority',
-              location: 'Main Road, Sector 15',
-              address: 'Main Road, Sector 15, Noida, Uttar Pradesh 201301',
-              status: 'in_progress',
-              priority: 'high'
-            };
-        }
-      };
+          if (history.new_status === 'pending') {
+            statusTitle = 'Complaint Registered';
+            statusDescription = history.note || 'Your complaint has been successfully registered.';
+            statusIcon = <CheckCircle className="w-5 h-5" />;
+            statusColor = 'text-green-600 bg-green-100 dark:bg-green-900/30';
+          } else if (history.new_status === 'in_progress') {
+            statusTitle = 'In Progress';
+            statusDescription = history.note || 'Complaint is being processed by the department.';
+            statusIcon = <Clock className="w-5 h-5" />;
+            statusColor = 'text-blue-600 bg-blue-100 dark:bg-blue-900/30';
+          } else if (history.new_status === 'resolved') {
+            statusTitle = 'Issue Resolved';
+            statusDescription = history.note || 'The issue has been successfully resolved.';
+            statusIcon = <CheckCircle className="w-5 h-5" />;
+            statusColor = 'text-green-600 bg-green-100 dark:bg-green-900/30';
+          }
 
-      const complaintDetails = getComplaintDetails(id);
-      const mockComplaint = {
-        id: id,
-        title: complaintDetails.title,
-        description: complaintDetails.description,
-        status: complaintDetails.status,
-        priority: complaintDetails.priority,
-        category: complaintDetails.category,
-        department: complaintDetails.department,
-        location: complaintDetails.location,
-        address: complaintDetails.address,
-        latitude: 28.5355,
-        longitude: 77.3910,
-        image: getImageForComplaint(id),
-        createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-        updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-        estimatedResolution: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-        reporter: {
-          name: user?.name || 'John Doe',
-          email: user?.email || 'john@example.com',
-          phone: '+91 98765 43210'
-        },
-        assignedTo: {
-          name: 'Rajesh Kumar',
-          department: 'Road Authority',
-          phone: '+91 98765 12345',
-          email: 'rajesh.kumar@noida.gov.in'
-        },
-        aiPrediction: {
-          className: complaintDetails.category,
-          probability: getAIProbability(complaintDetails.category)
-        }
-      };
+          return {
+            id: history.id.toString(),
+            status: history.new_status,
+            title: statusTitle,
+            description: statusDescription,
+            timestamp: history.created_at ? new Date(history.created_at) : new Date(),
+            user: history.changed_by || 'System',
+            icon: statusIcon,
+            color: statusColor
+          };
+        });
 
-      // Create timeline based on complaint ID and status
-      const getTimelineForComplaint = (complaintId, status) => {
-        const baseTimeline = [
-          {
+        // If no status history, create initial entry
+        if (transformedTimeline.length === 0) {
+          transformedTimeline.push({
             id: '1',
-            status: 'registered',
+            status: reportData.status,
             title: 'Complaint Registered',
-            description: 'Your complaint has been successfully registered and assigned a tracking ID.',
-            timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
+            description: 'Your complaint has been successfully registered.',
+            timestamp: reportData.created_at ? new Date(reportData.created_at) : new Date(),
             user: 'System',
             icon: <CheckCircle className="w-5 h-5" />,
             color: 'text-green-600 bg-green-100 dark:bg-green-900/30'
-          }
-        ];
-
-        // Add timeline entries based on complaint status
-        if (status === 'registered') {
-          return baseTimeline;
-        } else if (status === 'in_progress') {
-          return [
-            ...baseTimeline,
-            {
-              id: '2',
-              status: 'forwarded',
-              title: 'Forwarded to Department',
-              description: 'Complaint has been forwarded to the relevant department for review and action.',
-              timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000), // 1 hour ago
-              user: 'System',
-              icon: <AlertCircle className="w-5 h-5" />,
-              color: 'text-blue-600 bg-blue-100 dark:bg-blue-900/30'
-            }
-          ];
-        } else if (status === 'resolved') {
-          return [
-            ...baseTimeline,
-            {
-              id: '2',
-              status: 'forwarded',
-              title: 'Forwarded to Department',
-              description: 'Complaint has been forwarded to the relevant department for review and action.',
-              timestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
-              user: 'System',
-              icon: <AlertCircle className="w-5 h-5" />,
-              color: 'text-blue-600 bg-blue-100 dark:bg-blue-900/30'
-            },
-            {
-              id: '3',
-              status: 'resolved',
-              title: 'Issue Resolved',
-              description: 'The issue has been successfully resolved by the department.',
-              timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-              user: 'Rajesh Kumar',
-              icon: <CheckCircle className="w-5 h-5" />,
-              color: 'text-green-600 bg-green-100 dark:bg-green-900/30'
-            }
-          ];
-        } else {
-          return baseTimeline;
+          });
         }
-      };
 
-      const mockTimeline = getTimelineForComplaint(id, complaintDetails.status);
-
-      setComplaint(mockComplaint);
-      setTimeline(mockTimeline);
-      setLoading(false);
+        setComplaint(transformedComplaint);
+        setTimeline(transformedTimeline);
+      } catch (error) {
+        console.error('Error loading complaint:', error);
+        toast.error('Failed to load complaint details. Please try again.');
+        // Navigate back on error
+        setTimeout(() => navigate('/citizen'), 2000);
+      } finally {
+        setLoading(false);
+      }
     };
 
-    loadComplaint();
-  }, [id, user]);
+    if (id) {
+      loadComplaint();
+    }
+  }, [id, user, navigate]);
 
   const getStatusColor = (status) => {
     switch (status) {

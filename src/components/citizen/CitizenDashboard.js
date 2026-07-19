@@ -20,6 +20,8 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { format } from 'date-fns';
+import { fetchReports } from '../../utils/api';
+import toast from 'react-hot-toast';
 
 const CitizenDashboard = () => {
   const { user, logout } = useAuth();
@@ -41,105 +43,82 @@ const CitizenDashboard = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  // Mock data - replace with actual API calls
+  // Fetch reports from API
   useEffect(() => {
-    // Simulate loading complaints
-    const mockComplaints = [
-      {
-        id: '1',
-        title: 'Pothole on Main Road',
-        description: 'Large pothole causing traffic issues',
-        status: 'resolved',
-        priority: 'high',
-        category: 'Pothole',
-        location: 'Main Road, Sector 15',
-        createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-        resolvedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-        image: 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/pothole.jpg'
-      },
-      {
-        id: '2',
-        title: 'Broken Street Light',
-        description: 'Street light not working near park',
-        status: 'in_progress',
-        priority: 'medium',
-        category: 'StreetLight',
-        location: 'Park Road, Sector 12',
-        createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-        image: 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/streetlight.jpg'
-      },
-      {
-        id: '3',
-        title: 'Garbage Accumulation',
-        description: 'Garbage not being collected regularly',
-        status: 'pending',
-        priority: 'high',
-        category: 'Garbage',
-        location: 'Residential Area, Sector 8',
-        createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-        image: 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/garbage.png'
-      },
-      {
-        id: '4',
-        title: 'Water Leakage',
-        description: 'Water pipe burst causing flooding in the area',
-        status: 'registered',
-        priority: 'urgent',
-        category: 'Water',
-        location: 'Near Community Center, Sector 5',
-        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-        image: 'https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/water.jpg'
-      }
-    ];
+    const loadReports = async () => {
+      try {
+        const userId = user?.id || null;
+        const reports = await fetchReports(userId);
+        
+        // Map backend report format to frontend format
+        const mappedComplaints = reports.map(report => ({
+          id: report.id.toString(),
+          title: `${report.label} Issue`,
+          description: report.description || `Issue reported at ${report.latitude}, ${report.longitude}`,
+          status: report.status,
+          priority: 'medium', // Default priority, can be added to backend later
+          category: report.label,
+          location: report.description || `${report.latitude}, ${report.longitude}`,
+          createdAt: report.created_at ? new Date(report.created_at) : new Date(),
+          resolvedAt: report.status === 'resolved' && report.updated_at ? new Date(report.updated_at) : null,
+          image: report.images && report.images.length > 0 
+            ? `http://localhost:5000/${report.images[0]}` // Adjust URL based on your setup
+            : null,
+          department: report.department,
+          confidence: report.confidence
+        }));
 
-    setRecentComplaints(mockComplaints);
-    setStats({
-      total: 5, // Changed from mockComplaints.length to 5
-      resolved: mockComplaints.filter(c => c.status === 'resolved').length,
-      pending: mockComplaints.filter(c => c.status === 'pending').length,
-      inProgress: mockComplaints.filter(c => c.status === 'in_progress').length
-    });
+        setRecentComplaints(mappedComplaints);
+        setStats({
+          total: mappedComplaints.length,
+          resolved: mappedComplaints.filter(c => c.status === 'resolved').length,
+          pending: mappedComplaints.filter(c => c.status === 'pending').length,
+          inProgress: mappedComplaints.filter(c => c.status === 'in_progress').length
+        });
 
-    // Check if there's a recent complaint submission (within last 24 hours)
-    const now = new Date();
-    const recentSubmission = mockComplaints.find(complaint => {
-      const complaintTime = new Date(complaint.createdAt);
-      const hoursDiff = (now - complaintTime) / (1000 * 60 * 60);
-      return hoursDiff <= 24 && (complaint.status === 'registered' || complaint.status === 'pending');
-    });
-    
-    setHasRecentSubmission(!!recentSubmission);
-    
-    // Check if user just submitted a complaint (from localStorage)
-    const complaintSubmitted = localStorage.getItem('complaintSubmitted');
-    const complaintSubmittedTime = localStorage.getItem('complaintSubmittedTime');
-    
-    console.log('Checking localStorage:', { complaintSubmitted, complaintSubmittedTime });
-    
-    if (complaintSubmitted === 'true' && complaintSubmittedTime) {
-      const submissionTime = new Date(complaintSubmittedTime);
-      const timeDiff = (now - submissionTime) / (1000 * 60 * 60); // hours
-      
-      console.log('Complaint submission found:', { submissionTime, timeDiff });
-      
-      // Show progress bar if complaint was submitted within last 24 hours
-      if (timeDiff <= 24) {
-        console.log('Showing progress bar');
-        setShowProgressBar(true);
-        // Progress bar stays visible until page refresh or navigation
+        // Check if there's a recent complaint submission (within last 24 hours)
+        const now = new Date();
+        const recentSubmission = mappedComplaints.find(complaint => {
+          const complaintTime = new Date(complaint.createdAt);
+          const hoursDiff = (now - complaintTime) / (1000 * 60 * 60);
+          return hoursDiff <= 24 && (complaint.status === 'registered' || complaint.status === 'pending');
+        });
+        
+        setHasRecentSubmission(!!recentSubmission);
+        
+        // Check if user just submitted a complaint (from localStorage)
+        const complaintSubmitted = localStorage.getItem('complaintSubmitted');
+        const complaintSubmittedTime = localStorage.getItem('complaintSubmittedTime');
+        
+        if (complaintSubmitted === 'true' && complaintSubmittedTime) {
+          const submissionTime = new Date(complaintSubmittedTime);
+          const timeDiff = (now - submissionTime) / (1000 * 60 * 60); // hours
+          
+          // Show progress bar if complaint was submitted within last 24 hours
+          if (timeDiff <= 24) {
+            setShowProgressBar(true);
+          }
+          
+          // Clear the localStorage flag after a delay
+          setTimeout(() => {
+            localStorage.removeItem('complaintSubmitted');
+            localStorage.removeItem('complaintSubmittedTime');
+          }, 1000);
+        } else {
+          setShowProgressBar(false);
+        }
+      } catch (error) {
+        console.error('Error loading reports:', error);
+        // Fallback to empty state on error
+        setRecentComplaints([]);
+        setStats({ total: 0, resolved: 0, pending: 0, inProgress: 0 });
+        // Don't show error toast on initial load to avoid annoying users
+        // toast.error('Failed to load reports. Please try again later.');
       }
-      
-      // Clear the localStorage flag after a delay to ensure progress bar shows
-      setTimeout(() => {
-        localStorage.removeItem('complaintSubmitted');
-        localStorage.removeItem('complaintSubmittedTime');
-        console.log('Cleared localStorage flags');
-      }, 1000);
-    } else {
-      console.log('No recent complaint submission found');
-      setShowProgressBar(false);
-    }
-  }, []);
+    };
+
+    loadReports();
+  }, [user]);
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -205,11 +184,11 @@ const CitizenDashboard = () => {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center">
-                <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" alt="UrbanSetu Logo" className="w-8 h-8 object-contain" />
+                <img src="https://raw.githubusercontent.com/heyabhishekbajpai/UrbanSetu/main/public/logo.png" alt="Civic Issue Reporting System Logo" className="w-8 h-8 object-contain" />
               </div>
               <div>
                 <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  UrbanSetu
+                  Civic Issue Reporting System
                 </h1>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Welcome back, {user?.name}

@@ -77,7 +77,7 @@ export const AuthProvider = ({ children }) => {
       setUser(mockUser);
       localStorage.setItem('urbansetu-user', JSON.stringify(mockUser));
       
-      toast.success(`Welcome to UrbanSetu, ${mockUser.name}!`);
+      toast.success(`Welcome to Civic Issue Reporting System, ${mockUser.name}!`);
       return { success: true, user: mockUser };
     } catch (error) {
       toast.error('Registration failed. Please try again.');

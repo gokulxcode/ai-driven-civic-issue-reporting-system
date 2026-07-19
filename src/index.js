@@ -9,3 +9,6 @@ root.render(
     <App />
   </React.StrictMode>
 );
+
+// Log when React successfully renders
+console.log('React app mounted successfully');

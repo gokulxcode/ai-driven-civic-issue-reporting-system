@@ -1,0 +1,95 @@
+================================================================================
+  FINAL START INSTRUCTIONS
+================================================================================
+
+TO START THE APPLICATION:
+
+Step 1: Open File Explorer
+  Navigate to:
+  C:\Users\lenovo\OneDrive\Desktop\civic issue reporting system\UrbanSetu-main
+
+Step 2: Double-Click This File
+  RUN_THIS.bat
+
+Step 3: Wait for Two Windows to Open
+  - Window 1: Backend Server (Flask)
+  - Window 2: Frontend Server (React)
+
+Step 4: Wait 30-60 Seconds
+  - Backend should show: "Running on http://0.0.0.0:5000"
+  - Frontend should show: "Compiled successfully!"
+
+Step 5: Open Browser
+  Go to: http://localhost:3000
+
+================================================================================
+  WHAT TO EXPECT:
+================================================================================
+
+Backend Window Should Show:
+  * Running on http://0.0.0.0:5000
+  * Debug mode: on
+
+Frontend Window Should Show:
+  Compiled successfully!
+  Local: http://localhost:3000
+
+Browser Should:
+  Open automatically to http://localhost:3000
+  Show landing page
+
+================================================================================
+  IF IT DOESN'T WORK:
+================================================================================
+
+1. Check the two windows for ERROR messages (red text)
+
+2. Make sure dependencies are installed:
+   - Backend: cd backend && pip install -r requirements-minimal.txt
+   - Frontend: npm install
+
+3. Check Python and Node.js:
+   - python --version (should show Python 3.x)
+   - node --version (should show v.x.x.x)
+
+4. Try installing TensorFlow separately (optional):
+   - cd backend
+   - pip install tensorflow>=2.20.0
+   (App works without it too)
+
+5. Check ports aren't in use:
+   - Close other applications
+   - Restart computer if needed
+
+================================================================================
+  ALTERNATIVE START METHOD:
+================================================================================
+
+If RUN_THIS.bat doesn't work, start manually:
+
+TERMINAL 1 - Backend:
+  cd "C:\Users\lenovo\OneDrive\Desktop\civic issue reporting system\UrbanSetu-main\backend"
+  python app.py
+
+TERMINAL 2 - Frontend:
+  cd "C:\Users\lenovo\OneDrive\Desktop\civic issue reporting system\UrbanSetu-main"
+  npm start
+
+Keep both terminals open!
+
+================================================================================
+  QUICK TEST:
+================================================================================
+
+Once servers are running:
+
+1. Test Backend:
+   Open: http://localhost:5000/api/health
+   Should return: {"status":"healthy","model_loaded":false}
+
+2. Test Frontend:
+   Open: http://localhost:3000
+   Should show: Landing page
+
+================================================================================
+
